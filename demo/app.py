@@ -83,7 +83,7 @@ module.exports = { trimVideo };
     },
     "Archive Extractor Zip Slip / Path Traversal (Go)": {
         "filename": "extract.go",
-        "language": "go",
+        "language": "c",
         "advisory": "",
         "code": """package archive
 
