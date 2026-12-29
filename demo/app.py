@@ -357,14 +357,14 @@ def build_demo() -> gr.Blocks:
                 and guarded by <strong>WhiteCircle</strong>.
               </p>
               <div class="og-pills">
-                <span class="og-pill og-pill-green">66.7% PatchEval-Verified (+6.7 pts vs Base)</span>
-                <span class="og-pill og-pill-green">38% Faster via RL</span>
+                <span class="og-pill og-pill-green">41.7% Blind PatchEval (+6.7 pts / +19% rel vs Base)</span>
+                <span class="og-pill og-pill-green">100% Patch Applied &middot; &minus;2.15 Turns Faster</span>
                 <span class="og-pill">Active Model: {active_short} (Fireworks SMI)</span>
                 <span class="og-pill">Strictly Defensive Only</span>
               </div>
               <div class="og-links">
                 <a class="og-link-btn" href="https://github.com/jenishk20/open-glasswing" target="_blank">GitHub Repo &amp; CLI</a>
-                <a class="og-link-btn" href="https://huggingface.co/datasets/jk200201/open-glasswing-trajectories" target="_blank">235 Verified Trajectories Dataset</a>
+                <a class="og-link-btn" href="https://huggingface.co/datasets/jk200201/open-glasswing-trajectories" target="_blank">281 Verified Trajectories Dataset</a>
                 <a class="og-link-btn" href="https://github.com/jenishk20/open-glasswing#2-github-action--automatic-pr-security-audits--patch-suggestions-10-lines" target="_blank">10-Line GitHub Action</a>
               </div>
             </div>

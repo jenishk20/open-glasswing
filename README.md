@@ -58,28 +58,24 @@ Paste any public GitHub URL or pick one of the 1-click presets (Banking API IDOR
 
 ---
 
-## Why Multi-Turn Agentic RL Matters (Honest Benchmarks)
+## Official Benchmark: `ByteDance/PatchEval` (`n=60` Balanced)
 
-We evaluate every checkpoint across **three contamination-aware axes**:
-1. **`PatchEval-Verified` (Hint Mode)** — official ICSE Docker test harnesses (`ByteDance/PatchEval`).
-2. **`PatchEval-Verified` (No-Hint / Blind Mode)** — CVE descriptions stripped.
-3. **`Fresh-2026 CVEs` (Oct–Dec 2026 via OSV.dev)** — zero pretraining leakage.
+We evaluate **Base `Inkling 2 Small`** vs. **Open-Glasswing RL (`v2-step30`)** on **60 balanced real-world CVEs** (**20 Go / 20 JavaScript / 20 Python**) using the official ICSE Docker test harnesses (`max_turns=20`, aligned `reasoning_effort="low"`, zero network errors across all 240 runs):
 
-### Three-Axis Before RL vs. After RL Scoreboard (`20t` Aligned: `reasoning_effort="low"` + Turn Countdown)
+| Model | Without Hint (**Blind — Real World**) | With CVE Hint | Patch Applied (Blind / Hint) | Avg Turns (Blind / Hint) |
+| :--- | :---: | :---: | :---: | :---: |
+| **Base `Inkling 2 Small`** | 35.0% (21/60) | **75.0%** (45/60) | 98.3% / 98.3% | 16.40 / 13.28 |
+| **Open-Glasswing RL (`v2-step30`)** | **41.7% (25/60) (+6.7 pts / +19% rel)** | 71.7% (43/60) | **100.0% / 100.0%** | **14.25 / 13.10** *(−2.15 turns)* |
 
-| Benchmark Suite | Base `Inkling 2 Small` | **Open-Glasswing RL (`v2-step20`)** | Delta |
-| :--- | :---: | :---: | :---: |
-| **`PatchEval-Verified` (Hint, `n=15`)** | 60.0% (9/15) · 14.20 turns · 12m 40s | **66.7% (10/15)** · **13.27 turns** · **7m 55s** | **+6.7 pts** · **38% faster** |
-| **`PatchEval-Verified` (Blind / No-Hint, `n=15`)** | 40.0% (6/15) · 16.73 turns · 13m 45s | **40.0% (6/15)** · **15.33 turns** · **9m 30s** | Tied · **31% faster** |
-| **`Fresh-2026 CVEs` (Oct–Dec 2026 Blind, `n=14`)** | 7.1% (1/14) · 17.57 turns · 21m 20s | **7.1% (1/14)** · **16.93 turns** · **15m 31s** | Tied · **27% faster** |
+**Per-language Blind (Without Hint) breakdown:**
+- **JavaScript:** 40.0% (8/20) → **50.0% (10/20)** (**+10.0 pts**)
+- **Python:** 30.0% (6/20) → **40.0% (8/20)** (**+10.0 pts**)
+- **Go:** 35.0% (7/20) → **35.0% (7/20)**
 
-*Harness Ablation on Base `Inkling 2 Small` (`PatchEval Hint`, `n=15`):*
-- 1-Shot Hint: **46.7%** (7/15) | 1-Shot Blind: **26.7%** (4/15)
-- Multi-Turn Agent (`8t`, unaligned high reasoning): **13.3%** (2/15) → (`20t`, unaligned): **33.3%** (5/15) → (`20t`, aligned low reasoning + turn countdown): **60.0%** (9/15) → **After 20 RL steps (`v2-step20`): 66.7% (10/15)**!
-
-**Key insights:**
-1. **Honest 3-axis contamination cliff:** Removing CVE hints drops performance **−26.7 pts** (`66.7% → 40.0%`), and evaluating blind on fresh Oct–Dec 2026 CVEs drops it to **7.1% (1/14)** — proving why saturated 2015–2025 hint-only benchmarks overstate real-world autonomous defense.
-2. **RL Run #2 (`lora_rank=32`, 106 verified CVEs, `$0` Fireworks Free Tier):** Even at Step 20/80, `open-glasswing-v2-step20` climbs **+6.7 pts (`60.0% → 66.7%`)** on official `PatchEval-Verified` (beating `qwen3.7 plus` 62.6% and matching `GLM 5.2` 67.0%) while running **27–38% faster across every suite**. *(Steps 21–80 training in progress!)*
+**Key findings:**
+1. **Why Blind Security Auditing Matters:** Stripping the CVE description drops a 594B frontier open model by **−40.0 points (`75.0% → 35.0%`)**. Hint-only CVE benchmarks look saturated, while real-world blind repo auditing is wide open.
+2. **Pure Multi-Turn GRPO RL (`$0` Fireworks Free Tier, no SFT):** Training on 106 zero-overlap OSV CVEs (`lora_rank=32`) lifted blind real-world CVE patching by **+6.7 pts (+19% relative)**, raised clean patch application to **100% (120/120)**, and cut blind audit turns from **16.40 → 14.25 (−2.15 turns)**.
+3. **281 Verified Trajectories Open-Sourced:** Every passing multi-turn RL trajectory is verified in isolated Modal Sandboxes and published on [Hugging Face Datasets](https://huggingface.co/datasets/jk200201/open-glasswing-trajectories).
 
 ---
 
@@ -98,6 +94,7 @@ open-glasswing verify-dataset --input data/train_candidates.jsonl --output data/
 # 2. Launch detached 24/7 Multi-Turn Agentic GRPO on Modal + Fireworks Free Tier ($0)
 modal run --detach scripts/modal_train_agent_grpo.py
 
-# 3. Evaluate any Base or Fireworks SMI LoRA checkpoint (rank <= 64)
-open-glasswing eval-agent --suite patcheval_hint --limit 15 --max-turns 16 --model <MODEL_OR_SMI_ID>
+# 3. Evaluate any Base or Fireworks SMI LoRA checkpoint (rank <= 64) on balanced PatchEval (n=60)
+open-glasswing eval-agent --suite patcheval_no_hint --limit 60 --max-turns 20 --model <MODEL_OR_SMI_ID>
+open-glasswing eval-agent --suite patcheval_hint --limit 60 --max-turns 20 --model <MODEL_OR_SMI_ID>
 ```

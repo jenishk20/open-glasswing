@@ -13,11 +13,13 @@ from huggingface_hub import HfApi
 from open_glasswing.config import get_settings
 
 ROOT = Path(__file__).resolve().parents[1]
-SMI_MODEL_ID = "accounts/jkothari2001-szv7lyf/models/open-glasswing-v2-step20"
+SMI_MODEL_ID = "accounts/jkothari2001-szv7lyf/models/open-glasswing-v2-step30"
 
 
 def update_dataset_card(api: HfApi) -> tuple[int, int]:
     sources = [
+        ROOT / "runs" / "winning_agent_trajectories_v1.jsonl",
+        ROOT / "runs" / "winning_agent_trajectories_v2.jsonl",
         ROOT / "runs" / "cloud_pull" / "winning_agent_trajectories.jsonl",
         ROOT / "runs" / "cloud_pull_v2" / "winning_agent_trajectories_v2.jsonl",
     ]
@@ -96,14 +98,22 @@ print(ds[0]["instance_id"], ds[0]["language"], ds[0]["turns"])
 ```
 """
 
+    jsonl_bytes = ("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n").encode("utf-8")
+    api.upload_file(
+        path_or_fileobj=jsonl_bytes,
+        path_in_repo="train.jsonl",
+        repo_id="jk200201/open-glasswing-trajectories",
+        repo_type="dataset",
+        commit_message=f"Update train.jsonl with {len(records)} verified multi-turn CVE trajectories",
+    )
     api.upload_file(
         path_or_fileobj=card.encode("utf-8"),
         path_in_repo="README.md",
         repo_id="jk200201/open-glasswing-trajectories",
         repo_type="dataset",
-        commit_message="Update clean Hugging Face Dataset Card README.md",
+        commit_message=f"Update Dataset Card ({len(records)} verified trajectories across {unique_cves} CVEs)",
     )
-    print(f"Dataset Card updated cleanly ({len(records)} trajectories across {unique_cves} CVEs).")
+    print(f"Dataset & Card updated cleanly ({len(records)} trajectories across {unique_cves} CVEs).")
     return len(records), unique_cves
 
 
@@ -141,7 +151,7 @@ def deploy_gradio_space(api: HfApi, settings) -> str:
             folder_path=str(stage),
             repo_id=space_id,
             repo_type="space",
-            commit_message="Deploy Open-Glasswing Gradio interactive security patcher backed by RL v2-step20 SMI",
+            commit_message="Upgrade Open-Glasswing Space to RL v2-step30 SMI + official n=60 PatchEval numbers",
         )
 
     runtime = api.get_space_runtime(repo_id=space_id)

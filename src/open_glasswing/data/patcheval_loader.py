@@ -45,6 +45,7 @@ def load_patcheval_instances(
     languages: Iterable[str] = ("python", "javascript", "go"),
     limit: int | None = None,
     fetch_full_files: bool = True,
+    balanced: bool = True,
 ) -> list[CVEInstance]:
     """Load ByteDance/PatchEval (230 verified GHCR CVEs) and normalize to CVEInstance records."""
     from datasets import load_dataset
@@ -58,13 +59,30 @@ def load_patcheval_instances(
         next(iter(ds.keys())),
     )
 
+    # Deterministically round-robin rows by language so any --limit (e.g. 60) is evenly balanced (20/20/20)
+    raw_rows = list(ds[split_name])
+    if balanced and limit:
+        buckets: dict[str, list[tuple[int, dict]]] = {}
+        for idx, row in enumerate(raw_rows):
+            raw_lang = str(row.get("programming_language") or row.get("language") or "python").lower()
+            lang = _LANG_NORMALIZE.get(raw_lang)
+            if lang and lang in allowed_langs:
+                buckets.setdefault(lang, []).append((idx, row))
+        ordered_rows: list[tuple[int, dict]] = []
+        while any(buckets.values()):
+            for lang in sorted(buckets.keys()):
+                if buckets[lang]:
+                    ordered_rows.append(buckets[lang].pop(0))
+    else:
+        ordered_rows = list(enumerate(raw_rows))
+
     headers = {"User-Agent": "open-glasswing/0.1"}
     if github_token and "your_" not in github_token:
         headers["Authorization"] = f"Bearer {github_token}"
 
     instances: list[CVEInstance] = []
     with httpx.Client(headers=headers, follow_redirects=True, timeout=20.0) as client:
-        for idx, row in enumerate(ds[split_name]):
+        for idx, row in ordered_rows:
             raw_lang = str(row.get("programming_language") or row.get("language") or "python").lower()
             lang = _LANG_NORMALIZE.get(raw_lang)
             if not lang or lang not in allowed_langs:
