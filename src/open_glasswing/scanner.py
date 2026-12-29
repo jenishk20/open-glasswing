@@ -661,13 +661,18 @@ def scan_repository(
             if on_event:
                 on_event({"type": "turn_start", "turn": turn, "max_turns": max_turns})
 
+            extra_kwargs: dict[str, Any] = {}
+            if not base_url.strip() and ("inkling" in target_model.lower() or "open-glasswing" in target_model.lower()):
+                extra_kwargs["extra_body"] = {"reasoning_effort": "low"}
+
             resp = client.chat.completions.create(
                 model=target_model,
                 messages=messages,
                 tools=SCANNER_OPENAI_TOOLS,
                 tool_choice="auto",
                 temperature=0.0,
-                max_tokens=3072,
+                max_tokens=4096,
+                **extra_kwargs,
             )
             msg = resp.choices[0].message
             tcalls = list(msg.tool_calls or [])

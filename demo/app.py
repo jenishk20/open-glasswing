@@ -19,10 +19,11 @@ import threading
 from pathlib import Path
 from typing import Any, Iterator
 
-# Allow running directly from repo root without editable install
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if (REPO_ROOT / "src").exists() and str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
+# Allow running directly from repo root OR Hugging Face Space root without editable install
+_HERE = Path(__file__).resolve().parent
+for _candidate in (_HERE / "src", _HERE.parent / "src"):
+    if _candidate.exists() and str(_candidate) not in sys.path:
+        sys.path.insert(0, str(_candidate))
 
 import gradio as gr
 from open_glasswing.config import get_settings
@@ -231,7 +232,7 @@ CUSTOM_CSS = """
 
 
 def build_demo() -> gr.Blocks:
-    with gr.Blocks(title="Open-Glasswing — Open-Source Autonomous CVE Patcher") as demo:
+    with gr.Blocks(title="Open-Glasswing — Open-Source Autonomous CVE Patcher", css=CUSTOM_CSS) as demo:
         gr.HTML(
             """
             <div class="og-hero">
@@ -362,5 +363,4 @@ if __name__ == "__main__":
     app.queue().launch(
         server_name="0.0.0.0",
         server_port=int(os.environ.get("PORT", "7860")),
-        css=CUSTOM_CSS,
     )
