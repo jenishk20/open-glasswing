@@ -1,0 +1,21 @@
+# Evaluation Suites for Open-Glasswing
+# All 3 suites are strictly excluded from RL training data.
+
+suites:
+  patcheval_hint:
+    description: "ByteDance/PatchEval-Verified (standard CVE description hint)"
+    source: "hf:ByteDance/PatchEval"
+    no_hint: false
+    languages: ["python", "javascript", "go"]
+
+  patcheval_no_hint:
+    description: "ByteDance/PatchEval-Verified (No-Hint / Blind repo tracing mode)"
+    source: "hf:ByteDance/PatchEval"
+    no_hint: true
+    languages: ["python", "javascript", "go"]
+
+  fresh_2026:
+    description: "Zero-contamination Oct-Dec 2026 CVEs mined from OSV.dev"
+    source: "jsonl:data/fresh_2026_verified.jsonl"
+    no_hint: true
+    languages: ["python", "javascript", "go"]

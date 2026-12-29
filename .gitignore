@@ -1,0 +1,30 @@
+# Secrets & local environment
+.env
+.env.local
+.env.*.local
+
+# Python / uv
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Cloned third-party repos & local artifacts
+third_party/
+data/raw/
+data/cache/
+data/*.jsonl
+runs/
+checkpoints/
+logs/
+*.log
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

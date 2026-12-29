@@ -1,0 +1,42 @@
+# Fireworks Free Serverless GRPO Configuration (Inkling 2 Small)
+# Promo deadline: Jan 7, 2027 (1 active free run per model per account)
+# LoRA rank <= 64 guarantees 1-click compatibility with Fireworks Deploy to SMI!
+
+experiment_name: "open-glasswing-inkling2-small-grpo-cloud-v1"
+base_model: "accounts/fireworks/models/inkling-2-small"
+tokenizer_model: "thinkingmachines/Inkling-2-Small"
+renderer_name: "inkling2"
+reasoning_effort: 0.4
+training_tier: "free"
+snapshot_prefix: "oglasswing"
+
+# Verified executable pre-2025 CVEs (39 verified: 20 Go, 10 Python, 9 JS; 0 overlap with PatchEval)
+train_dataset_path: "data/train_verified.jsonl"
+trajectory_log_path: "runs/winning_trajectories.jsonl"
+log_path: "runs/fireworks_grpo_cloud_v1"
+
+# Prompt mixture: 50% standard advisory mode + 50% blind/no-hint repo tracing mode
+no_hint_probability: 0.50
+
+# Serverless LoRA settings (rank <= 64 required for Deploy to SMI)
+lora_rank: 16
+lora_alpha: 32
+
+# GRPO hyperparameters:
+# prompt_groups_per_step=2 sends a Fireworks gradient update every ~4-6 min so the free session stays hot!
+learning_rate: 1.5e-5
+completions_per_prompt: 4
+prompt_groups_per_step: 2
+min_group_size: 2
+max_completion_tokens: 6144
+max_seq_len: 32768
+temperature: 0.8
+epochs: 3
+max_rows: 200
+max_concurrency_rollout_sample: 8
+sample_timeout: 1800.0
+dcp_save_interval: 2
+
+# Verifier controls
+modal_timeout_seconds: 90
+use_whitecircle_gate: true

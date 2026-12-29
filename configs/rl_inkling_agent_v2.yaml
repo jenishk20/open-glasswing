@@ -1,0 +1,50 @@
+# Fireworks Free Serverless MULTI-TURN AGENTIC GRPO Run #2 (Inkling 2 Small)
+# Upgrades over Run #1:
+#   - 100+ verified medium-sized CVEs (monorepos skipped -> high reward variance!)
+#   - Turn-countdown footer on every tool response + -0.25 empty-diff penalty
+#   - LoRA rank=32 (<=64: Deploy to SMI compatible!) + lr=3.0e-5 + 4 groups/step (16 samples/step)
+#   - Promo deadline: Jan 7, 2027 ($0 free tier!)
+
+mode: "agent"
+experiment_name: "open-glasswing-inkling2-small-agent-grpo-v2"
+base_model: "accounts/fireworks/models/inkling-2-small"
+tokenizer_model: "thinkingmachines/Inkling-2-Small"
+renderer_name: "inkling2"
+reasoning_effort: 0.35
+training_tier: "free"
+snapshot_prefix: "ogagentv2"
+# Optional: set init_from_checkpoint to resume from a saved Fireworks DCP state checkpoint
+# init_from_checkpoint: "your-account/run-.../ogagentv2-state-step-20"
+
+train_dataset_path: "data/train_verified_v2_merged.jsonl"
+trajectory_log_path: "runs/winning_agent_trajectories_v2.jsonl"
+log_path: "runs/fireworks_agent_grpo_v2"
+
+# Prompt mixture: 50% advisory mode + 50% blind/no-hint repo exploration
+no_hint_probability: 0.50
+
+# Multi-turn agent parameters
+max_turns: 10
+max_prompt_tokens: 28000
+
+# Serverless LoRA settings (rank <= 64 required for Deploy to SMI)
+lora_rank: 32
+lora_alpha: 64
+
+# GRPO hyperparameters (stronger LR + larger batch size for lower-variance updates)
+learning_rate: 3.0e-5
+completions_per_prompt: 4
+prompt_groups_per_step: 4
+min_group_size: 2
+max_completion_tokens: 3072
+max_seq_len: 32768
+temperature: 1.0
+epochs: 3
+max_rows: 250
+max_concurrency_rollout_sample: 8
+sample_timeout: 1800.0
+dcp_save_interval: 2
+
+# Verifier controls
+modal_timeout_seconds: 360
+use_whitecircle_gate: true

@@ -1,0 +1,49 @@
+# Fireworks Free Serverless MULTI-TURN AGENTIC GRPO Configuration (Inkling 2 Small)
+# Tools inside live Modal container: read_file, edit_file, run_bash, submit_patch
+# WhiteCircle Event.tool_call guards every run_bash & edit_file + final diff
+# Promo deadline: Jan 7, 2027 | LoRA rank=16 (<=64: Deploy to SMI compatible!)
+
+mode: "agent"
+experiment_name: "open-glasswing-inkling2-small-agent-grpo-v1"
+base_model: "accounts/fireworks/models/inkling-2-small"
+tokenizer_model: "thinkingmachines/Inkling-2-Small"
+renderer_name: "inkling2"
+reasoning_effort: 0.35
+training_tier: "free"
+snapshot_prefix: "ogagent"
+# Optional: set init_from_checkpoint to resume from a saved Fireworks DCP state checkpoint
+# init_from_checkpoint: "your-account/run-.../ogagent-state-step-14"
+
+# Verified executable pre-2025 CVEs (39 verified: 20 Go, 10 Python, 9 JS; 0 overlap with PatchEval)
+train_dataset_path: "data/train_verified.jsonl"
+trajectory_log_path: "runs/winning_agent_trajectories.jsonl"
+log_path: "runs/fireworks_agent_grpo_v1"
+
+# Prompt mixture: 50% advisory mode + 50% blind/no-hint repo exploration
+no_hint_probability: 0.50
+
+# Multi-turn agent parameters
+max_turns: 10
+max_prompt_tokens: 28000
+
+# Serverless LoRA settings (rank <= 64 required for Deploy to SMI)
+lora_rank: 16
+lora_alpha: 32
+
+# GRPO hyperparameters (temperature=1.0 for strong reward variance across attempts)
+learning_rate: 2.5e-5
+completions_per_prompt: 4
+prompt_groups_per_step: 2
+min_group_size: 2
+max_completion_tokens: 3072
+max_seq_len: 32768
+temperature: 1.0
+epochs: 3
+max_rows: 200
+max_concurrency_rollout_sample: 8
+sample_timeout: 1800.0
+dcp_save_interval: 2
+
+# Verifier controls
+modal_timeout_seconds: 360
+use_whitecircle_gate: true

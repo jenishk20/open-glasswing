@@ -1,0 +1,138 @@
+name: "Open-Glasswing Defensive Security Patcher"
+description: "Autonomous, strictly defensive vulnerability scanner & minimal patch generator powered by Inkling 2 Small + WhiteCircle."
+author: "Open-Glasswing"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  target:
+    description: "Repository path or GitHub URL to scan"
+    required: false
+    default: "."
+  advisory:
+    description: "Optional CVE ID or advisory description (omit for blind autonomous audit)"
+    required: false
+    default: ""
+  model:
+    description: "Model ID (Fireworks SMI RL checkpoint, base Inkling 2 Small, or local OpenAI-compatible model)"
+    required: false
+    default: "accounts/fireworks/models/inkling-2-small"
+  base-url:
+    description: "Optional OpenAI-compatible API base URL (default: Fireworks serverless)"
+    required: false
+    default: ""
+  max-turns:
+    description: "Maximum multi-turn agent steps"
+    required: false
+    default: "10"
+  pr-base:
+    description: "Optional git ref (e.g. origin/main) to prioritize files changed in a Pull Request"
+    required: false
+    default: ""
+  fireworks-api-key:
+    description: "Fireworks AI API key (or OpenAI-compatible key)"
+    required: true
+  whitecircle-api-key:
+    description: "Optional WhiteCircle API key for defensive policy verification"
+    required: false
+    default: ""
+  whitecircle-environment-id:
+    description: "Optional WhiteCircle Environment ID"
+    required: false
+    default: ""
+  fail-on-finding:
+    description: "Fail the CI check if a CRITICAL or HIGH vulnerability is detected"
+    required: false
+    default: "false"
+  post-pr-comment:
+    description: "Post the Markdown security audit & suggested patch as a PR comment (requires pull-requests: write)"
+    required: false
+    default: "true"
+  github-token:
+    description: "GitHub token for posting PR comments (defaults to github.token)"
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  patch-path:
+    description: "Path to the generated minimal unified diff patch"
+    value: ${{ steps.scan.outputs.patch_path }}
+  report-md-path:
+    description: "Path to the Markdown security audit report"
+    value: ${{ steps.scan.outputs.report_md_path }}
+  report-json-path:
+    description: "Path to the structured JSON report"
+    value: ${{ steps.scan.outputs.report_json_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install Open-Glasswing (lightweight CLI)
+      shell: bash
+      run: |
+        if [ -f "${{ github.action_path }}/pyproject.toml" ]; then
+          pip install --quiet "${{ github.action_path }}"
+        else
+          pip install --quiet open-glasswing
+        fi
+
+    - name: Run Open-Glasswing Defensive Security Agent
+      id: scan
+      shell: bash
+      env:
+        FIREWORKS_API_KEY: ${{ inputs.fireworks-api-key }}
+        WHITECIRCLE_API_KEY: ${{ inputs.whitecircle-api-key }}
+        WHITECIRCLE_ENVIRONMENT_ID: ${{ inputs.whitecircle-environment-id }}
+      run: |
+        ARGS=(
+          "${{ inputs.target }}"
+          --model "${{ inputs.model }}"
+          --max-turns "${{ inputs.max-turns }}"
+          --output-patch open-glasswing.patch
+          --report-md open-glasswing-report.md
+          --report-json open-glasswing-report.json
+        )
+        if [ -n "${{ inputs.advisory }}" ]; then
+          ARGS+=(--advisory "${{ inputs.advisory }}")
+        fi
+        if [ -n "${{ inputs.base-url }}" ]; then
+          ARGS+=(--base-url "${{ inputs.base-url }}")
+        fi
+        if [ -n "${{ inputs.pr-base }}" ]; then
+          ARGS+=(--pr-base "${{ inputs.pr-base }}")
+        fi
+        if [ "${{ inputs.fail-on-finding }}" = "true" ]; then
+          ARGS+=(--fail-on-finding)
+        fi
+
+        set +e
+        open-glasswing scan "${ARGS[@]}"
+        RC=$?
+        set -e
+
+        echo "patch_path=open-glasswing.patch" >> "$GITHUB_OUTPUT"
+        echo "report_md_path=open-glasswing-report.md" >> "$GITHUB_OUTPUT"
+        echo "report_json_path=open-glasswing-report.json" >> "$GITHUB_OUTPUT"
+
+        if [ -f open-glasswing-report.md ]; then
+          cat open-glasswing-report.md >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit $RC
+
+    - name: Post PR Security Comment
+      if: always() && inputs.post-pr-comment == 'true' && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target')
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+      run: |
+        if [ -f open-glasswing-report.md ] && [ -n "$PR_NUMBER" ]; then
+          gh pr comment "$PR_NUMBER" --body-file open-glasswing-report.md || true
+        fi

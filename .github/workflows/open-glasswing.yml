@@ -1,0 +1,56 @@
+name: Open-Glasswing Security Audit & Patcher
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+  workflow_dispatch:
+    inputs:
+      advisory:
+        description: "Optional CVE ID or advisory description (blank = blind security audit)"
+        required: false
+        default: ""
+      model:
+        description: "Model ID (Fireworks SMI checkpoint or base Inkling 2 Small)"
+        required: false
+        default: "accounts/fireworks/models/inkling-2-small"
+      fail_on_finding:
+        description: "Fail workflow on CRITICAL/HIGH finding"
+        required: false
+        default: "false"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  open-glasswing-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Open-Glasswing Defensive Security Agent
+        uses: ./
+        with:
+          target: "."
+          advisory: ${{ github.event.inputs.advisory || '' }}
+          model: ${{ github.event.inputs.model || 'accounts/fireworks/models/inkling-2-small' }}
+          pr-base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          fireworks-api-key: ${{ secrets.FIREWORKS_API_KEY }}
+          whitecircle-api-key: ${{ secrets.WHITECIRCLE_API_KEY }}
+          whitecircle-environment-id: ${{ secrets.WHITECIRCLE_ENVIRONMENT_ID }}
+          fail-on-finding: ${{ github.event.inputs.fail_on_finding || 'false' }}
+          post-pr-comment: "true"
+
+      - name: Upload verified defensive patch & report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-glasswing-audit
+          path: |
+            open-glasswing.patch
+            open-glasswing-report.md
+            open-glasswing-report.json
+          if-no-files-found: ignore
